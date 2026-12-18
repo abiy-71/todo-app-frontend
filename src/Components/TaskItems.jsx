@@ -1,21 +1,34 @@
 import React, {useState, useEffect} from 'react'
 import AddTask from './AddTask';
-import { v4 as uuidv4 } from "uuid";
 import TaskItem from './TaskItem';
 
 
 const TaskItems = () => {
-    const [tasks, setTasks] = useState(() => {
-      const savedTasks = localStorage.getItem('todos');
-      return savedTasks ? JSON.parse(savedTasks) : [];
-    });
+    const [tasks, setTasks] = useState([]);
     const [filter, setFilter] = useState("all");
     const [message, setMessage] = useState("");
     const [isDisabled, setIsDisabled] = useState(false);
 
     useEffect(() => {
-      localStorage.setItem("todos", JSON.stringify(tasks));
-    }, [tasks]);
+        const getTasks = async () => {
+          const token = localStorage.getItem("token");
+          try {
+            const response = await fetch("http://localhost:3000/tasks", {
+              headers: {
+                Authorization : `Bearer ${token}`
+              }
+            });
+
+            const data = await response.json()
+
+            setTasks(data.tasks)
+          } catch (error) {
+            console.log(error);
+          }
+        }
+
+        getTasks();
+    }, []);
 
 
     const showMessage = (text) => {
@@ -27,8 +40,8 @@ const TaskItems = () => {
     };
 
     
-    const addTodo = (task) => {
-
+    const addTodo = async (task) => {
+      const token = localStorage.getItem("token");
       if (!task.trim()) {
         showMessage("Task can't be empty");
         return
@@ -41,24 +54,102 @@ const TaskItems = () => {
          return
        }
        
-       const id = uuidv4(); 
-       setTasks([...tasks, {taskId: id, text: task, isCompleted: false, isEditing: false}])
+        try {
+            const response = await fetch('http://localhost:3000/tasks', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                 Authorization : `Bearer ${token}`
+              },
+              body: JSON.stringify({
+                "task_text": `${task}`
+              })
+            })
+              
+            const data = await response.json();
+            console.log(data);
+
+            setTasks(prevTasks => [...prevTasks, data]);
+
+        } catch (error) {
+          console.log(error);
+        }
+      
+       
     }
    
-    const deleteTodo = (taskIdToDelete) => {
-      setTasks(tasks.filter((task) => (task.taskId !== taskIdToDelete)))
+    const deleteTodo = async (taskIdToDelete) => {
+      const token = localStorage.getItem("token");
+      const response = await fetch(`http://localhost:3000/tasks/${taskIdToDelete}`, {
+        method: "DELETE",
+        headers: {
+          Authorization : `Bearer ${token}`
+        }
+      }
+    );
+
+    const data = await response.json();
+    if(response.ok) {
+      setTasks((prevTasks) =>
+        prevTasks.filter((task) => task.taskId !== taskIdToDelete),
+      );
+    } else {
+      showMessage(data.message);
+    }
+  
     }
  
-    const toggleComplete = (completedTaskId) => {
-      const newTasks = tasks.map((task) => {
-        if(task.taskId === completedTaskId) {
-          return { ...task, isCompleted: !task.isCompleted };
-        } else {
-          return task
-        }
-      });
+    const toggleComplete = async (completedTaskId) => {
+      const token = localStorage.getItem("token");
 
-      setTasks(newTasks);
+      const task = tasks.find((task) => task.taskId === completedTaskId);
+
+      if(!task) {
+        return
+      }
+
+      const newCompletedStatus = !task.isCompleted;
+
+      try {
+        const response = await fetch(
+          `http://localhost:3000/tasks/${completedTaskId}/complete`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+
+            body: JSON.stringify({
+              completed: newCompletedStatus,
+            }),
+          },
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          showMessage(data.message);
+          return;
+        }
+
+        setTasks((prevTasks) =>
+          prevTasks.map((task) => {
+            if (task.taskId === completedTaskId) {
+              return {
+                ...task,
+                isCompleted: newCompletedStatus,
+              };
+            }
+
+            return task;
+          }),
+        );
+      } catch (error) {
+        console.log("Request failed:", error);
+        showMessage("Something went wrong.");
+      }
+
     }
 
     const toggleEdit = (id) => {
@@ -73,10 +164,25 @@ const TaskItems = () => {
       setTasks(newTasks);
     }
 
-    const editTask = (EditedText, id) => {
+    const editTask = async (EditedText, id) => {
+      const token = localStorage.getItem("token");
+      const response = await fetch(`http://localhost:3000/tasks/${id}`, {
+        method: "PUT",
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization : `Bearer ${token}`
+        },
+
+        body: JSON.stringify({
+          "task_text": `${EditedText}`
+        })
+      });
+
+      const data = await response.json();
+
       const newTasks = tasks.map((task) => {
-        if (task.taskId === id) {
-          return { ...task, text: EditedText, isEditing: false };
+        if (task.taskId === Number(id)) {
+          return { ...task, text: data.text, isEditing: false };
         } else {
           return task;
         }
@@ -95,8 +201,28 @@ const TaskItems = () => {
     filteredTasks = tasks
    }
 
-  const clearCompleted = () => {
-    setTasks(tasks.filter((task)=> !task.isCompleted))
+  const clearCompleted = async () => {
+    const token = localStorage.getItem("token");
+
+    const completedTasks = tasks.filter((task) => task.isCompleted);
+
+    try {
+      await Promise.all(
+        completedTasks.map((task) =>
+          fetch(`http://localhost:3000/tasks/${task.taskId}`, {
+            method: "DELETE",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+        ),
+      );
+
+      setTasks((prevTasks) => prevTasks.filter((task) => !task.isCompleted));
+    } catch (error) {
+      console.log("Failed to clear completed tasks:", error);
+      showMessage("Something went wrong.");
+    }
   };
 
   const hasCompletedTasks = tasks.some((task) => task.isCompleted)

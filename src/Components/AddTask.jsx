@@ -1,4 +1,5 @@
 import React, {useState} from 'react'
+import { useNavigate } from 'react-router-dom';
 
 
 const AddTask = ({
@@ -12,6 +13,7 @@ const AddTask = ({
   completedTasks,
 }) => {
   const [input, setInput] = useState("");
+  const navigate = useNavigate();
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -21,8 +23,16 @@ const AddTask = ({
     setInput("");
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    navigate('/login');
+  }
+
   return (
     <div className="input_section">
+    <button className="logout-button" onClick={handleLogout}>
+      Logout
+      </button>
       <h2>Get Things Done!</h2>
       <form onSubmit={handleSubmit}>
         <input

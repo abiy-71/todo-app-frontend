@@ -7,7 +7,7 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    min-height: 100vh;
     background-color: orange;
 }
 
@@ -140,4 +140,72 @@ form button {
 
 .filter_btns button:hover {
   transform: translateY(-2px);
+}
+
+.form-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+.lr-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: white;
+}
+
+.lr-form input {
+    padding: 10px;
+}
+
+.warning {
+    color: red;
+    text-align: center;
+}
+
+.success-message {
+    color: green;
+    text-align: center;
+}
+
+.logout-button {
+  display: flex;
+  align-self: flex-end;
+  background: transparent;
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.auth-footer {
+  color: white;
+  text-align: center;
+  font-size: 14px;
+  margin-top: 15px;
+}
+
+.auth-footer a {
+  color: cyan;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.auth-footer a:hover {
+  text-decoration: underline;
+}
+
+.forgot-password-link {
+    font-size: 14px;
+    color: white;
+    margin-top: 5px;
+    text-align: center;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.forgot-password-link:hover {
+    text-decoration: underline;
 }
